@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор стоимости 3D-печати</title>
+    <style>
+        /* Все стили из предыдущего кода */
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #7209b7;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #4cc9f0;
+            --warning: #f72585;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: cover;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            position: relative;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .calculator {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+        }
+        
+        .result {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            margin-left: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary);
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border 0.3s, box-shadow 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+        
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .range-container input {
+            flex: 1;
+        }
+        
+        .range-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+        }
+        
+        .result-box {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .price {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .breakdown {
+            margin-top: 20px;
+        }
+        
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .breakdown-item:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+        
+        .section-title {
+            font-size: 1.2rem;
+            color: var(--secondary);
+            margin: 20px 0 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--primary);
+        }
+        
+        .printer-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .printer-icon {
+            font-size: 24px;
+        }
+        
+        .complexity-visual {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        
+        .complexity-level {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .complexity-level.active {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .post-processing-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .post-processing-option {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .post-processing-option.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .result {
+                margin-left: 0;
+                margin-top: 20px;
+            }
+        }
+        
+        .highlight {
+            background-color: rgba(67, 97, 238, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .info-text {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Калькулятор стоимости 3D-печати</h1>
+            <p class="subtitle">Рассчитайте стоимость печати вашей модели с учетом всех параметров</p>
+        </header>
+        
+        <div class="content">
+            <div class="calculator">
+                <div class="form-group">
+                    <h2 class="section-title">Основные параметры</h2>
+                    
+                    <label for="modelWeight">Вес модели (г):</label>
+                    <div class="range-container">
+                        <input type="range" id="modelWeight" min="1" max="1000" value="50" step="1">
+                        <span class="range-value" id="weightValue">50 г</span>
+                    </div>
+                    
+                    <label for="printTime">Время печати (часы):</label>
+                    <div class="range-container">
+                        <input type="range" id="printTime" min="1" max="100" value="5" step="0.5">
+                        <span class="range-value" id="timeValue">5 ч</span>
+                    </div>
+                    
+                    <label for="copies">Количество копий:</label>
+                    <input type="number" id="copies" min="1" value="1">
+                </div>
+                
+                <div class="form-group">
+                    <h2 class="section-title">Параметры печати</h2>
+                    
+                    <label for="printerModel">Модель принтера:</label>
+                    <select id="printerModel">
+                        <option value="creality_ender3">Creality Ender-3 (базовый)</option>
+                        <option value="creality_k1c">Creality K1C (высокоскоростной)</option>
+                        <option value="prusa_i3">Prusa i3 MK3S (средний)</option>
+                        <option value="ultimaker_s5">Ultimaker S5 (профессиональный)</option>
+                        <option value="formlabs_form3">Formlabs Form 3 (высококачественный)</option>
+                    </select>
+                    <div class="printer-info">
+                        <div class="printer-icon">🖨️</div>
+                        <div>
+                            <div>Амортизация: <span id="printerDepreciation">5</span> руб/час</div>
+                            <div>Потребление: <span id="printerPower">150</span> Вт</div>
+                        </div>
+                    </div>
+                    
+                    <label for="filamentType">Тип пластика:</label>
+                    <select id="filamentType">
+                        <option value="pla">PLA (стандартный)</option>
+                        <option value="abs">ABS (прочный)</option>
+                        <option value="petg">PETG (гибкий)</option>
+                        <option value="tpu">TPU (эластичный)</option>
+                        <option value="nylon">Nylon (специальный)</option>
+                    </select>
+                    
+                    <label for="filamentPrice">Цена пластика (руб/кг):</label>
+                    <input type="number" id="filamentPrice" min="500" max="5000" value="1200">
+                    
+                    <label for="electricityPrice">Стоимость электроэнергии (руб/кВт·ч):</label>
+                    <input type="number" id="electricityPrice" min="1" max="20" value="5" step="0.1">
+                </div>
+                
+                <div class="form-group">
+                    <h2 class="section-title">Дополнительные параметры</h2>
+                    
+                    <label>Сложность геометрии:</label>
+                    <div class="complexity-visual">
+                        <div class="complexity-level active" data-level="1">1</div>
+                        <div class="complexity-level" data-level="2">2</div>
+                        <div class="complexity-level" data-level="3">3</div>
+                        <div class="complexity-level" data-level="4">4</div>
+                        <div class="complexity-level" data-level="5">5</div>
+                    </div>
+                    <div class="info-text">1 - простая, 5 - очень сложная</div>
+                    
+                    <label>Постобработка:</label>
+                    <div class="post-processing-options">
+                        <div class="post-processing-option active" data-value="none">Без обработки</div>
+                        <div class="post-processing-option" data-value="sanding">Шлифовка</div>
+                        <div class="post-processing-option" data-value="primer">Грунтовка</div>
+                        <div class="post-processing-option" data-value="painting">Покраска</div>
+                    </div>
+                    
+                    <label>Срочность печати:</label>
+                    <select id="urgency">
+                        <option value="1">Стандартная (1x)</option>
+                        <option value="1.5">Срочная (+50%)</option>
+                        <option value="2">Очень срочная (+100%)</option>
+                    </select>
+                </div>
+                
+                <button id="calculateBtn">Рассчитать стоимость</button>
+            </div>
+            
+            <div class="result">
+                <h2 class="section-title">Результат расчета</h2>
+                <div class="result-box">
+                    <div>Итоговая стоимость:</div>
+                    <div class="price" id="totalPrice">0 руб</div>
+                    <div>Стоимость за штуку: <span id="perPiece">0 руб</span></div>
+                </div>
+                
+                <div class="breakdown">
+                    <h3>Детали расчета:</h3>
+                    <div class="breakdown-item">
+                        <span>Стоимость материала:</span>
+                        <span id="materialCost">0 руб</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Амортизация принтера:</span>
+                        <span id="printerCost">0 руб</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Электроэнергия:</span>
+                        <span id="electricityCost">0 руб</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Коэф. сложности:</span>
+                        <span id="complexityCost">0 руб</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Постобработка:</span>
+                        <span id="postProcessingCost">0 руб</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Коэф. срочности:</span>
+                        <span id="urgencyCost">0 руб</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Итого:</span>
+                        <span id="subtotal">0 руб</span>
+                    </div>
+                </div>
+                
+                <div class="result-box">
+                    <h3>Информация о заказе:</h3>
+                    <p>Вес модели: <span class="highlight" id="summaryWeight">50 г</span></p>
+                    <p>Время печати: <span class="highlight" id="summaryTime">5 ч</span></p>
+                    <p>Количество копий: <span class="highlight" id="summaryCopies">1</span></p>
+                    <p>Тип пластика: <span class="highlight" id="summaryFilament">PLA</span></p>
+                    <p>Сложность: <span class="highlight" id="summaryComplexity">1/5</span></p>
+                    <p>Постобработка: <span class="highlight" id="summaryPostProcessing">Без обработки</span></p>
+                    <p>Срочность: <span class="highlight" id="summaryUrgency">Стандартная</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Данные о принтерах
+        const printers = {
+            creality_ender3: {
+                name: "Creality Ender-3",
+                depreciation: 5, // руб/час
+                power: 150 // Вт
+            },
+            creality_k1c: {
+                name: "Creality K1C",
+                depreciation: 12,
+                power: 350
+            },
+            prusa_i3: {
+                name: "Prusa i3 MK3S",
+                depreciation: 8,
+                power: 120
+            },
+            ultimaker_s5: {
+                name: "Ultimaker S5",
+                depreciation: 15,
+                power: 200
+            },
+            formlabs_form3: {
+                name: "Formlabs Form 3",
+                depreciation: 25,
+                power: 100
+            }
+        };
+        
+        // Данные о пластике
+        const filaments = {
+            pla: {
+                name: "PLA",
+                basePrice: 1200
+            },
+            abs: {
+                name: "ABS",
+                basePrice: 1400
+            },
+            petg: {
+                name: "PETG",
+                basePrice: 1500
+            },
+            tpu: {
+                name: "TPU",
+                basePrice: 1800
+            },
+            nylon: {
+                name: "Nylon",
+                basePrice: 2200
+            }
+        };
+        
+        // Данные о постобработке
+        const postProcessing = {
+            none: {
+                name: "Без обработки",
+                cost: 0
+            },
+            sanding: {
+                name: "Шлифовка",
+                cost: 100
+            },
+            primer: {
+                name: "Грунтовка",
+                cost: 150
+            },
+            painting: {
+                name: "Покраска",
+                cost: 300
+            }
+        };
+        
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            // Обновление значений ползунков
+            updateRangeValue('modelWeight', 'weightValue', ' г');
+            updateRangeValue('printTime', 'timeValue', ' ч');
+            
+            // Установка базовых цен пластика
+            const filamentType = document.getElementById('filamentType');
+            document.getElementById('filamentPrice').value = filaments[filamentType.value].basePrice;
+            
+            // Обновление информации о принтере
+            updatePrinterInfo();
+            
+            // Расчет стоимости при загрузке
+            calculateCost();
+            
+            // События для ползунков
+            document.getElementById('modelWeight').addEventListener('input', function() {
+                updateRangeValue('modelWeight', 'weightValue', ' г');
+                calculateCost();
+            });
+            
+            document.getElementById('printTime').addEventListener('input', function() {
+                updateRangeValue('printTime', 'timeValue', ' ч');
+                calculateCost();
+            });
+            
+            // Событие для выбора принтера
+            document.getElementById('printerModel').addEventListener('change', function() {
+                updatePrinterInfo();
+                calculateCost();
+            });
+            
+            // Событие для выбора пластика
+            document.getElementById('filamentType').addEventListener('change', function() {
+                document.getElementById('filamentPrice').value = filaments[this.value].basePrice;
+                calculateCost();
+            });
+            
+            // События для сложности
+            const complexityLevels = document.querySelectorAll('.complexity-level');
+            complexityLevels.forEach(level => {
+                level.addEventListener('click', function() {
+                    complexityLevels.forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    calculateCost();
+                });
+            });
+            
+            // События для постобработки
+            const postProcessingOptions = document.querySelectorAll('.post-processing-option');
+            postProcessingOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    postProcessingOptions.forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    calculateCost();
+                });
+            });
+            
+            // Событие для кнопки расчета
+            document.getElementById('calculateBtn').addEventListener('click', calculateCost);
+            
+            // События для полей ввода
+            const inputs = ['copies', 'filamentPrice', 'electricityPrice', 'urgency'];
+            inputs.forEach(inputId => {
+                document.getElementById(inputId).addEventListener('input', calculateCost);
+            });
+        });
+        
+        // Функция обновления значения ползунка
+        function updateRangeValue(sliderId, valueId, suffix) {
+            const slider = document.getElementById(sliderId);
+            const value = document.getElementById(valueId);
+            value.textContent = slider.value + suffix;
+        }
+        
+        // Функция обновления информации о принтере
+        function updatePrinterInfo() {
+            const printerModel = document.getElementById('printerModel').value;
+            const printer = printers[printerModel];
+            document.getElementById('printerDepreciation').textContent = printer.depreciation;
+            document.getElementById('printerPower').textContent = printer.power;
+        }
+        
+        // Функция расчета стоимости
+        function calculateCost() {
+            // Получение значений
+            const weight = parseFloat(document.getElementById('modelWeight').value);
+            const time = parseFloat(document.getElementById('printTime').value);
+            const copies = parseInt(document.getElementById('copies').value);
+            const printerModel = document.getElementById('printerModel').value;
+            const filamentType = document.getElementById('filamentType').value;
+            const filamentPrice = parseFloat(document.getElementById('filamentPrice').value);
+            const electricityPrice = parseFloat(document.getElementById('electricityPrice').value);
+            const urgency = parseFloat(document.getElementById('urgency').value);
+            
+            // Получение сложности
+            const complexityLevel = document.querySelector('.complexity-level.active').getAttribute('data-level');
+            
+            // Получение постобработки
+            const postProcessingType = document.querySelector('.post-processing-option.active').getAttribute('data-value');
+            
+            // Расчет стоимости материала
+            const materialCost = (weight / 1000) * filamentPrice * copies;
+            
+            // Расчет амортизации принтера
+            const printer = printers[printerModel];
+            const printerCost = printer.depreciation * time * copies;
+            
+            // Расчет стоимости электроэнергии
+            const electricityCost = (printer.power * time / 1000) * electricityPrice * copies;
+            
+            // Расчет коэффициента сложности
+            const complexityMultiplier = 1 + (complexityLevel - 1) * 0.2; // 20% за каждый уровень сложности
+            const complexityCost = (materialCost + printerCost + electricityCost) * (complexityMultiplier - 1);
+            
+            // Расчет стоимости постобработки
+            const postProcessingCost = postProcessing[postProcessingType].cost * copies;
+            
+            // Промежуточный итог
+            const subtotal = materialCost + printerCost + electricityCost + complexityCost + postProcessingCost;
+            
+            // Учет срочности
+            const urgencyCost = subtotal * (urgency - 1);
+            
+            // Итоговая стоимость
+            const totalCost = subtotal + urgencyCost;
+            
+            // Обновление интерфейса
+            document.getElementById('materialCost').textContent = Math.round(materialCost) + ' руб';
+            document.getElementById('printerCost').textContent = Math.round(printerCost) + ' руб';
+            document.getElementById('electricityCost').textContent = Math.round(electricityCost) + ' руб';
+            document.getElementById('complexityCost').textContent = Math.round(complexityCost) + ' руб';
+            document.getElementById('postProcessingCost').textContent = Math.round(postProcessingCost) + ' руб';
+            document.getElementById('urgencyCost').textContent = Math.round(urgencyCost) + ' руб';
+            document.getElementById('subtotal').textContent = Math.round(totalCost) + ' руб';
+            document.getElementById('totalPrice').textContent = Math.round(totalCost) + ' руб';
+            document.getElementById('perPiece').textContent = Math.round(totalCost / copies) + ' руб';
+            
+            // Обновление сводки
+            document.getElementById('summaryWeight').textContent = weight + ' г';
+            document.getElementById('summaryTime').textContent = time + ' ч';
+            document.getElementById('summaryCopies').textContent = copies;
+            document.getElementById('summaryFilament').textContent = filaments[filamentType].name;
+            document.getElementById('summaryComplexity').textContent = complexityLevel + '/5';
+            document.getElementById('summaryPostProcessing').textContent = postProcessing[postProcessingType].name;
+            document.getElementById('summaryUrgency').textContent = document.getElementById('urgency').options[document.getElementById('urgency').selectedIndex].text;
+        }
+    </script>
+</body>
+</html>
